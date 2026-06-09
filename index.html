@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Premium JSON Shopping Cart</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #4e73df, #8e44ad);
+    display: flex;
+    justify-content: center;
+    padding: 40px;
+    color: white;
+}
+
+.container {
+    width: 95%;
+    max-width: 900px;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(12px);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+}
+
+form input {
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    flex: 1;
+}
+
+form button {
+    background: #00f5a0;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+form button:hover {
+    background: #00d68f;
+    transform: scale(1.05);
+}
+
+.cart-items {
+    display: grid;
+    gap: 15px;
+}
+
+.card {
+    background: rgba(255,255,255,0.15);
+    padding: 15px;
+    border-radius: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    animation: fadeIn 0.4s ease-in-out;
+}
+
+.card h4 {
+    margin: 0;
+}
+
+.qty-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.qty-controls button {
+    background: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.remove {
+    background: #ff4d4d;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.total-box {
+    margin-top: 25px;
+    font-size: 20px;
+    font-weight: bold;
+    text-align: right;
+}
+
+.empty {
+    text-align: center;
+    opacity: 0.7;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🛍 Premium JSON Shopping Cart</h2>
+
+    <form id="cartForm">
+        <input type="text" id="name" placeholder="Item Name" required>
+        <input type="number" id="price" placeholder="Price" required>
+        <input type="number" id="qty" placeholder="Qty" required>
+        <button type="submit">Add Item</button>
+    </form>
+
+    <div class="cart-items" id="cartItems"></div>
+
+    <div class="total-box">
+        Grand Total: ₹ <span id="grandTotal">0</span>
+    </div>
+</div>
+
+<script>
+
+// Load from localStorage or empty array
+let cart = JSON.parse(localStorage.getItem("premiumCart")) || [];
+
+// Get input elements
+const nameInput = document.getElementById("name");
+const priceInput = document.getElementById("price");
+const qtyInput = document.getElementById("qty");
+
+function saveCart() {
+    localStorage.setItem("premiumCart", JSON.stringify(cart));
+}
+
+function displayCart() {
+    const cartItems = document.getElementById("cartItems");
+    cartItems.innerHTML = "";
+
+    if (cart.length === 0) {
+        cartItems.innerHTML =
+            "<p class='empty'>🛒 Your cart is empty</p>";
+    }
+
+    let grandTotal = 0;
+
+    cart.forEach(item => {
+        let total = item.price * item.qty;
+        grandTotal += total;
+
+        cartItems.innerHTML += `
+        <div class="card">
+            <div>
+                <h4>${item.name}</h4>
+                <p>₹ ${item.price} × ${item.qty} = ₹ ${total}</p>
+            </div>
+
+            <div>
+                <div class="qty-controls">
+                    <button onclick="changeQty(${item.id}, -1)">-</button>
+                    <span>${item.qty}</span>
+                    <button onclick="changeQty(${item.id}, 1)">+</button>
+                </div>
+
+                <button class="remove"
+                        onclick="removeItem(${item.id})">
+                    Remove
+                </button>
+            </div>
+        </div>
+        `;
+    });
+
+    document.getElementById("grandTotal").innerText = grandTotal;
+}
+
+function changeQty(id, change) {
+    cart = cart.map(item => {
+        if (item.id === id) {
+            item.qty += change;
+            if (item.qty < 1) item.qty = 1;
+        }
+        return item;
+    });
+
+    saveCart();
+    displayCart();
+}
+
+function removeItem(id) {
+    cart = cart.filter(item => item.id !== id);
+    saveCart();
+    displayCart();
+}
+
+document.getElementById("cartForm")
+.addEventListener("submit", function(e) {
+
+    e.preventDefault();
+
+    const newItem = {
+        id: Date.now(),
+        name: nameInput.value,
+        price: parseFloat(priceInput.value),
+        qty: parseInt(qtyInput.value)
+    };
+
+    cart.push(newItem);
+
+    saveCart();
+    displayCart();
+
+    this.reset();
+});
+
+// Initial Load
+displayCart();
+
+</script>
+
+</body>
+</html>
